@@ -1,0 +1,12 @@
+# Secret and environment token stores
+.env
+.env.local
+*.env
+
+# Operating System temporary files
+.DS_Store
+Thumbs.db
+
+# Runtime data volumes (ignored so local DB files aren't committed)
+high-availability-stack/pgdata/
+high-availability-stack/redisdata/
