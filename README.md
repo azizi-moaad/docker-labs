@@ -4,7 +4,7 @@ Hands-on Docker labs covering multi-container setups with Compose, health checks
 
 ## Available Blueprints
 
-* **[High-Availability Stack](./high-availability-stack):** Implements a load-balanced web infrastructure featuring automated Nginx traffic distribution, isolated backend application tiers, and a Redis cache and PostgreSQL database with persistent volumes
+* **[High-Availability Stack](./high-availability-stack):** Implements a load-balanced web infrastructure featuring automated Nginx traffic distribution, isolated backend application tiers, and a Redis cache and PostgreSQL database with persistent volumes.
 * *(More infrastructure blueprints coming soon...)*
 
 ## Core Architecture Concepts Demonstrated
