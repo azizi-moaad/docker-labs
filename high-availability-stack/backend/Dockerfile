@@ -1,17 +1,18 @@
 FROM python:3.11-alpine
 
+ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
-RUN echo "from http.server import BaseHTTPRequestHandler, HTTPServer" > app.py && \
-    echo "import os" >> app.py && \
-    echo "class Handler(BaseHTTPRequestHandler):" >> app.py && \
-    echo "    def do_GET(self):" >> app.py && \
-    echo "        self.send_response(200)" >> app.py && \
-    echo "        self.end_headers()" >> app.py && \
-    echo "        self.wfile.write(f'Served by container: {os.uname()[1]}'.encode())" >> app.py && \
-    echo "server = HTTPServer(('0.0.0.0', 8000), Handler)" >> app.py && \
-    echo "server.serve_forever()" >> app.py
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN addgroup -S app && adduser -S -G app app
+COPY app.py .
+USER app
 
 EXPOSE 8000
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
 
 CMD ["python", "app.py"]
