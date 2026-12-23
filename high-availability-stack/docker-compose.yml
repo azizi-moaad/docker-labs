@@ -1,5 +1,3 @@
-version: '3.8'
-
 networks:
   frontend-net:
     driver: bridge
@@ -14,7 +12,7 @@ volumes:
 
 services:
   reverse-proxy:
-    image: nginx:1.25-alpine
+    image: nginx:.25-alpine
     container_name: edge-proxy
     ports:
       - "80:80"
@@ -69,7 +67,7 @@ services:
     container_name: core-database
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-admin}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-password123}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - POSTGRES_DB=${POSTGRES_DB:-app_db}
     volumes:
       - db-data:/var/lib/postgresql/data
