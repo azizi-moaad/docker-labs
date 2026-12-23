@@ -12,15 +12,22 @@ volumes:
 
 services:
   reverse-proxy:
-    image: nginx:.25-alpine
+    image: nginx:stable-alpine
     container_name: edge-proxy
     ports:
       - "80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - web-app-alpha
-      - web-app-beta
+      web-app-alpha:
+        condition: service_healthy
+      web-app-beta:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
     networks:
       - frontend-net
     restart: always
@@ -31,9 +38,14 @@ services:
     environment:
       - REDIS_HOST=session-cache
       - DB_HOST=persistent-db
+      - DB_USER=${POSTGRES_USER:-admin}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - DB_NAME=${POSTGRES_DB:-app_db}
     depends_on:
-      - session-cache
-      - persistent-db
+      session-cache:
+        condition: service_healthy
+      persistent-db:
+        condition: service_healthy
     networks:
       - frontend-net
       - backend-net
@@ -45,9 +57,14 @@ services:
     environment:
       - REDIS_HOST=session-cache
       - DB_HOST=persistent-db
+      - DB_USER=${POSTGRES_USER:-admin}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - DB_NAME=${POSTGRES_DB:-app_db}
     depends_on:
-      - session-cache
-      - persistent-db
+      session-cache:
+        condition: service_healthy
+      persistent-db:
+        condition: service_healthy
     networks:
       - frontend-net
       - backend-net
@@ -58,6 +75,11 @@ services:
     container_name: session-cache
     volumes:
       - cache-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     networks:
       - backend-net
     restart: always
@@ -71,6 +93,11 @@ services:
       - POSTGRES_DB=${POSTGRES_DB:-app_db}
     volumes:
       - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - backend-net
     restart: always
