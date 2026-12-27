@@ -13,11 +13,11 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Validate High-Availability Compose Config
+      - name: Validate Load-Balanced Stack Compose Config
         env:
           POSTGRES_PASSWORD: ci-dummy-value
         run: |
-          cd high-availability-stack
+          cd load-balanced-stack
           docker compose config
 
   build-test:
@@ -33,7 +33,7 @@ jobs:
       - name: Test Build Backend Image
         uses: docker/build-push-action@v5
         with:
-          context: ./high-availability-stack/backend
+          context: ./load-balanced-stack/backend
           push: false
 
   smoke-test:
@@ -43,7 +43,7 @@ jobs:
       POSTGRES_PASSWORD: ci-dummy-value
     defaults:
       run:
-        working-directory: high-availability-stack
+        working-directory: load-balanced-stack
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

@@ -8,5 +8,5 @@
 Thumbs.db
 
 # Runtime data volumes (ignored so local DB files aren't committed)
-high-availability-stack/pgdata/
-high-availability-stack/redisdata/
+load-balanced-stack/pgdata/
+load-balanced-stack/redisdata/

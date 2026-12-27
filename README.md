@@ -1,14 +1,13 @@
-# Docker Infrastructure Labs
+# Docker Labs
 
-Hands-on Docker labs covering multi-container setups with Compose, health checks and CI.
+Multi-container setups with Docker Compose, health checks and CI.
 
-## Available Blueprints
+## Projects
 
-* **[High-Availability Stack](./high-availability-stack):** Implements a load-balanced web infrastructure featuring automated Nginx traffic distribution, isolated backend application tiers, and a Redis cache and PostgreSQL database with persistent volumes.
-* *(More infrastructure blueprints coming soon...)*
+- [Load-balanced stack](./load-balanced-stack): Nginx in front of two Python app containers, with Redis and PostgreSQL on an internal network.
 
-## Core Architecture Concepts Demonstrated
+## What it practises
 
-* **Network Decoupling:** Complete segregation of data-layer networks from public-facing edge proxies.
-* **Declarative Orchestration:** Reproducible environments engineered using multi-container Compose states.
-* **Automated CI/CD Validation:** Automated syntax validation and configuration verification on pushes and pull requests to main.
+- The database and cache sit on an internal network with no published ports.
+- Services wait for their dependencies to pass health checks.
+- GitHub Actions validates the Compose file, builds the image and runs a smoke test.
