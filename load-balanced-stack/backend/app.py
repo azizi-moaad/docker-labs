@@ -3,10 +3,15 @@ import os
 import signal
 import socket
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import psycopg
 import redis
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+
+REQUESTS = Counter("app_requests_total", "HTTP requests", ["path", "status"])
+LATENCY = Histogram("app_request_duration_seconds", "Request duration", ["path"])
 
 HOSTNAME = socket.gethostname()
 
@@ -44,6 +49,9 @@ def init_db():
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, status, body):
+        label = self.path if self.path in ("/", "/health") else "other"
+        REQUESTS.labels(label, str(status)).inc()
+        LATENCY.labels(label).observe(time.perf_counter() - self.started)
         data = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -52,6 +60,18 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path == "/metrics":
+            data = generate_latest()
+            self.send_response(200)
+            self.send_header("Content-Type", CONTENT_TYPE_LATEST)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        self.started = time.perf_counter()
+        self.handle_get()
+
+    def handle_get(self):
         if self.path not in ("/", "/health"):
             self.reply(404, {"error": "not found"})
             return
@@ -66,7 +86,9 @@ class Handler(BaseHTTPRequestHandler):
                 conn.execute("INSERT INTO visits (served_by) VALUES (%s)", (HOSTNAME,))
                 total = conn.execute("SELECT count(*) FROM visits").fetchone()[0]
             hits = cache.incr("hits")
-            self.reply(200, {"served_by": HOSTNAME, "redis_hits": hits, "db_visits": total})
+            self.reply(
+                200, {"served_by": HOSTNAME, "redis_hits": hits, "db_visits": total}
+            )
         except (psycopg.Error, redis.RedisError) as error:
             print(f"dependency error: {error}", file=sys.stderr, flush=True)
             self.reply(503, {"status": "unavailable"})

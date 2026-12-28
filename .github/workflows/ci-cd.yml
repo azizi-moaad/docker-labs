@@ -20,6 +20,19 @@ jobs:
           cd load-balanced-stack
           docker compose config
 
+      - name: Validate monitoring stack
+        env:
+          POSTGRES_PASSWORD: ci-dummy-value
+        run: |
+          cd load-balanced-stack
+          docker compose -f docker-compose.yml -f docker-compose.monitoring.yml config -q
+
+      - name: Check Prometheus config and rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/load-balanced-stack/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+
   build-test:
     runs-on: ubuntu-latest
     needs: lint-and-validate
