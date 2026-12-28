@@ -18,9 +18,10 @@ Prometheus + Loki -> Grafana
 
 ## Run it
 
-From this folder:
+From the repository root:
 
 ```bash
+cd load-balanced-stack
 cp ../.env.example .env   # then set POSTGRES_PASSWORD
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
 curl http://localhost     # repeat to see served_by change
@@ -34,13 +35,16 @@ curl http://localhost     # repeat to see served_by change
 
 ## Outage test
 
-I stopped the database and recorded what happened in the [incident report](incidents/001-database-outage.md).
+I stopped the database and recorded what happened in the [incident report](load-balanced-stack/incidents/001-database-outage.md).
 
-![All Prometheus targets up](screenshots/targets-up.png)
-![Dashboard during normal traffic](screenshots/dashboard-normal.png)
-![Dashboard during the database outage](screenshots/dashboard-outage.png)
-![Alerts firing and resolving](screenshots/alerter-logs.png)
-![App errors during the outage](screenshots/app-errors.png)
+![All Prometheus targets up](load-balanced-stack/screenshots/targets-up.png)
+![Dashboard during normal traffic](load-balanced-stack/screenshots/dashboard-normal.png)
+![Dashboard during the database outage](load-balanced-stack/screenshots/dashboard-outage.png)
+![Alerts firing and resolving](load-balanced-stack/screenshots/alerter-logs.png)
+![First app errors during the outage](load-balanced-stack/screenshots/app-errors.png)
+![The same errors in Loki](load-balanced-stack/screenshots/loki-errors.png)
+
+The alert and Loki screenshots also show a second, shorter database stop at about 20:17.
 
 ## Problems I hit and what I learned
 
@@ -48,7 +52,7 @@ I stopped the database and recorded what happened in the [incident report](incid
 - **YAML indentation:** pasted config lost its leading spaces and Prometheus exited. The container logs gave the line numbers, and `promtool check config` validates the file.
 - **Missing dashboard:** `stack.json` was not at the path Grafana reads. Creating it there and restarting Grafana fixed it.
 - **"No such service":** `COMPOSE_FILE` is set per terminal, so a new terminal only saw the base Compose file.
-- **Running is not the same as working:** Alloy and Loki were up, but Grafana showed no logs. Loki's own logs showed writes being rejected, and my disk was 99% full.
+- **Running is not the same as working:** Alloy and Loki were up, but Grafana showed no logs. Loki's own logs showed writes being rejected, and my disk was 99% full. Disabling Loki's disk-full protection brought the logs back.
 
 ## Limitations
 
